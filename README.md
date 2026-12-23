@@ -1,0 +1,52 @@
+# paseo-composer-sync
+
+A [Paseo](https://paseo.sh) plugin (`composer-sync`, display name **Composer sync**) that syncs a running session's composer text between the desktop and phone apps. Text typed on either device appears in the same session's composer on the other shortly after, and sending the message clears it on both.
+
+## Requirements
+
+- **Paseo 0.20.3+** with `pluginsEnabled`.
+
+## Installation
+
+```bash
+paseo daemon config set pluginsEnabled true
+paseo plugin install git:hypnotox/paseo-composer-sync
+```
+
+Run `paseo plugin ls` to confirm `composer-sync` is `running`.
+
+**Each app asks once whether to allow the plugin** (desktop and phone separately). An app that has not allowed it neither sends nor receives drafts.
+
+- **Update:** `paseo plugin update composer-sync`
+- **Remove:** `paseo plugin remove composer-sync` (each app keeps its own local drafts)
+
+## Behavior and limitations
+
+Nothing to configure or click: type in either app.
+
+- **Running sessions only.** Unstarted draft sessions and the New workspace screen are not synced; Paseo only lets plugins watch and update composers by agent for running sessions.
+- **Text only.** Attached images and files stay on the device where they were added.
+- **The device you type on wins.** Text from another device replaces local text only after 1.5 s without local typing, and never while a local edit has not yet reached the daemon. If both devices type at once, both converge on whichever edit reached the daemon last.
+- **Cursor moves to the end** when text from another device arrives.
+- **Offline and reconnect.** A device that was asleep or offline catches up when it reconnects. Text typed while offline is kept and sent on reconnect rather than being overwritten by older text on the daemon.
+- **Memory only.** Shared drafts live in the daemon's memory. After a daemon restart, each app keeps its own Paseo draft until someone types again.
+- **Diagnostics.** Client warnings are logged with the `[composer-sync]` prefix; nothing is logged during normal operation.
+
+## How it works
+
+- **Daemon (`index.server.ts`):** stores the latest draft `{ agentId, text, rev, origin }` per running agent in memory. `composer-sync.put` stores updates (deduplicating unchanged text and retaining `""` clears so reconnecting devices still empty their composer); `composer-sync.watch` pushes a snapshot of all stored drafts on subscribe and broadcasts subsequent updates. Archiving an agent removes its entry.
+- **Watching the composer (`index.client.tsx`):** registers an invisible composer pill item that mounts for every visible running agent tab on desktop and phone and reads the current prompt through `useComposers({ agentId })`.
+- **Sync engine (`client/sync.ts`):** treats the first prompt observed after mount as a baseline so opening a tab never sends a stale local draft. Outgoing edits are throttled to at most once every 250 ms and retried after 3 s on failure (or immediately when a reconnect snapshot arrives). Remote updates are applied via `client.composers({ agentId })[0].setPrompt`, recording the new text first so the update is not echoed back.
+
+## Development
+
+```bash
+npm install
+npm run check
+```
+
+Requires Node 22.18 or newer. See [AGENTS.md](AGENTS.md) for the repository layout and rules.
+
+## License
+
+AGPL-3.0-only, see [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -1,0 +1,36 @@
+{
+  "name": "paseo-composer-sync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Syncs a running session's composer text between the Paseo desktop and phone apps.",
+  "license": "AGPL-3.0-only",
+  "author": "Josua Müller <hypnotox@pm.me>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hypnotox/paseo-composer-sync.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "format": "biome check --linter-enabled=false --write",
+    "format:check": "biome check --linter-enabled=false",
+    "lint": "biome lint --error-on-warnings",
+    "deadcode": "knip",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run deadcode && npm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "*",
+    "@getpaseo/plugin": "0.20.3",
+    "@types/node": "22",
+    "@types/react": "~19.2.0",
+    "knip": "*",
+    "react": "19.1.0",
+    "typescript": "*",
+    "vitest": "*",
+    "zod": "^4.4.3"
+  }
+}

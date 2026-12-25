@@ -2,5 +2,6 @@
   "id": "composer-sync",
   "name": "Composer sync",
   "description": "Shares the text typed into a running session's composer between the desktop app and the phone.",
+  "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]],
   "requirements": { "paseo": ">=0.20.3" }
 }

@@ -4,6 +4,7 @@ A [Paseo](https://paseo.sh) plugin (`composer-sync`, display name **Composer syn
 
 ## Requirements
 
+- Paseo Git installation and updates need **npm** on the daemon host and access to GitHub. Paseo installs the pinned [paseo-plugin-core](https://github.com/hypnotox/paseo-plugin-core) library automatically. For a local path install, run `npm ci` in the checkout first.
 - **Paseo 0.20.3+** with `pluginsEnabled`.
 
 ## Installation
@@ -41,7 +42,7 @@ Nothing to configure or click: type in either app.
 ## Development
 
 ```bash
-npm install
+npm ci
 npm run check
 ```
 

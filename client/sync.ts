@@ -1,4 +1,5 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { errorMessage } from "paseo-plugin-core";
 import { type Draft, putDraftRpc, watchDrafts } from "../shared/drafts";
 
 /** While typing, the text goes to the daemon at most this often. */
@@ -32,8 +33,6 @@ export interface SyncHost {
   put(input: { agentId: string; text: string; origin: string }): Promise<{ rev: number }>;
   now(): number;
 }
-
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 /**
  * Keeps each running session's composer text the same on every app. Local typing goes to the
@@ -175,7 +174,7 @@ export class ComposerSync {
       if (!state.shared || rev > state.shared.rev) state.shared = { agentId, text, rev, origin: this.origin };
       state.dirty = state.observed !== text;
     } catch (err) {
-      console.warn(`[composer-sync] send failed, retrying: ${message(err)}`);
+      console.warn(`[composer-sync] send failed, retrying: ${errorMessage(err)}`);
       state.inflight = false;
       this.scheduleSend(agentId, RETRY_MS);
       return;
@@ -199,7 +198,7 @@ export function startSync(client: PluginClientContext): { sync: ComposerSync; st
     (event) => (event.kind === "snapshot" ? sync.snapshot(event.drafts) : sync.receive(event.draft)),
     { onClosed: ({ error }) => console.warn(`[composer-sync] subscription closed${error ? `: ${error.message}` : ""}`) },
   );
-  void handle.ready.catch((err: unknown) => console.warn(`[composer-sync] subscribe failed: ${message(err)}`));
+  void handle.ready.catch((err: unknown) => console.warn(`[composer-sync] subscribe failed: ${errorMessage(err)}`));
   return {
     sync,
     stop: () => {

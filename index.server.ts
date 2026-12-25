@@ -1,4 +1,5 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
+import { subscription } from "paseo-plugin-core";
 import { type Draft, putDraftRpc, watchDrafts } from "./shared/drafts.js";
 
 /**
@@ -21,22 +22,14 @@ export default function contribute(server: PluginServerContext) {
   });
 
   // The promise stays pending while the app listens: settling it would close the subscription.
-  server.handle(watchDrafts, async (_input, { push, signal }) => {
-    if (signal.aborted) return;
-    await new Promise<void>((resolve) => {
+  server.handle(watchDrafts, (_input, { push, signal }) =>
+    subscription(signal, () => {
       const listener = (draft: Draft) => void push({ kind: "draft", draft });
       listeners.add(listener);
-      signal.addEventListener(
-        "abort",
-        () => {
-          listeners.delete(listener);
-          resolve();
-        },
-        { once: true },
-      );
       void push({ kind: "snapshot", drafts: [...drafts.values()] });
-    });
-  });
+      return () => listeners.delete(listener);
+    }),
+  );
 
   const removeArchive = server.addHook("agent.archive.after", async ({ agent }) => {
     drafts.delete(agent.id);

@@ -29,7 +29,7 @@
 
 ## Commands and gates
 
-- `npm install`: installs development dependencies only; there is no lockfile (`.npmrc` sets `package-lock=false`). Development needs Node 22.18 or newer.
+- Run `npm ci` with Node 22.18 or newer. Keep the [core library](https://github.com/hypnotox/paseo-plugin-core) and reusable CI workflow pinned to the same commit. Commit the lockfile with dependency changes.
 - `npm run check`: formatting, lint, types, dead code, and tests; CI runs the same. `npm run format` applies formatting and import order. Use `npx vitest run <file>` for targeted test runs.
 
 Before committing, review the full diff, then run `npm run check`.

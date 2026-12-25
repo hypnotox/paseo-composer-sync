@@ -4,7 +4,7 @@
 
 ## Layout
 
-- `paseo-plugin.json`: plugin manifest (`id: "composer-sync"`, `requirements.paseo: ">=0.20.3"`).
+- `paseo-plugin.json`: plugin manifest (`id: "hypnotox-composer-sync"`, `requirements.paseo: ">=0.20.3"`).
 - `index.server.ts`: daemon entry. Holds in-memory drafts per agent, serves `composer-sync.put` and `composer-sync.watch`, and drops entries on `agent.archive.after`.
 - `index.client.tsx`: client entry. Starts the sync engine and registers an invisible composer pill item that watches mounted composers through `useComposers`.
 - `client/sync.ts`: `ComposerSync` engine (throttled sends, quiet-window reconciliation, offline/reconnect handling, retry) and `startSync` wiring against `PluginClientContext`.
@@ -13,7 +13,7 @@
 
 ## Repository rules
 
-- Keep the plugin id `composer-sync` and the RPC/subscription names `composer-sync.put` and `composer-sync.watch`: each app's consent and live client/server protocol depend on them.
+- Keep the Paseo plugin ID `hypnotox-composer-sync` stable for app consent. Preserve `composer-sync.put` and `composer-sync.watch` for the live client/server protocol.
 - Server code must run under Node's type stripping (no enums or parameter properties; `erasableSyntaxOnly`). Keep `.js` relative import specifiers in `index.server.ts` and extensionless specifiers in client files so Paseo's bundler, `tsc`, and `vitest` all resolve them.
 - Plugin code (`index.*`, `client/`, `shared/`) must not import `@getpaseo/client` or `@getpaseo/protocol`, not even types; derive needed types from `@getpaseo/plugin/*`. `shared/` must not import `node:*`.
 - Probe Paseo behavior only with a throwaway daemon home or throwaway agents; never install, reload, or reconfigure the user's live plugin or daemon without approval.

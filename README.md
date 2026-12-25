@@ -1,6 +1,6 @@
 # paseo-composer-sync
 
-A [Paseo](https://paseo.sh) plugin (`composer-sync`, display name **Composer sync**) that syncs a running session's composer text between the desktop and phone apps. Text typed on either device appears in the same session's composer on the other shortly after, and sending the message clears it on both.
+A [Paseo](https://paseo.sh) plugin (`hypnotox-composer-sync`, display name **Composer sync**) that syncs a running session's composer text between the desktop and phone apps. Text typed on either device appears in the same session's composer on the other shortly after, and sending the message clears it on both.
 
 ## Requirements
 
@@ -14,12 +14,12 @@ paseo daemon config set pluginsEnabled true
 paseo plugin install git:hypnotox/paseo-composer-sync
 ```
 
-Run `paseo plugin ls` to confirm `composer-sync` is `running`.
+Run `paseo plugin ls` to confirm `hypnotox-composer-sync` is `running`.
 
 **Each app asks once whether to allow the plugin** (desktop and phone separately). An app that has not allowed it neither sends nor receives drafts.
 
-- **Update:** `paseo plugin update composer-sync`
-- **Remove:** `paseo plugin remove composer-sync` (each app keeps its own local drafts)
+- **Update:** `paseo plugin update hypnotox-composer-sync`
+- **Remove:** `paseo plugin remove hypnotox-composer-sync` (each app keeps its own local drafts)
 
 ## Behavior and limitations
 

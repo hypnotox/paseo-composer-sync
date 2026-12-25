@@ -38,7 +38,7 @@ Nothing to configure or click: type in either app.
 
 ## How it works
 
-When an agent opens, Composer Sync joins the [shared runtime](https://github.com/hypnotox/paseo-plugin-core/blob/v0.3.0/runtime.md). Its bundled core can host other plugins' modules if elected. Draft sync works independently and continues when the runtime changes leaders. No separate core installation is needed.
+When an agent opens, Composer Sync joins the [shared runtime](https://github.com/hypnotox/paseo-plugin-core/blob/v0.4.0/runtime.md). Its bundled core can host other plugins' modules if elected. Draft sync works independently and continues when the runtime changes leaders. No separate core installation is needed.
 
 - **Daemon (`index.server.ts`):** stores the latest draft `{ agentId, text, rev, origin }` per running agent in memory. `composer-sync.put` stores updates (deduplicating unchanged text and retaining `""` clears so reconnecting devices still empty their composer); `composer-sync.watch` pushes a snapshot of all stored drafts on subscribe and broadcasts subsequent updates. Archiving an agent removes its entry.
 - **Watching the composer (`index.client.tsx`):** registers an invisible composer pill item that mounts for every visible running agent tab on desktop and phone and reads the current prompt through `useComposers({ agentId })`.

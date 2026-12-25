@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   gate:
-    uses: hypnotox/paseo-plugin-core/.github/workflows/plugin-ci.yml@3a6c692e0352e00a61857afd878c933aeafaa7f0 # v0.3.0
+    uses: hypnotox/paseo-plugin-core/.github/workflows/plugin-ci.yml@7e625e7368baaefa43a2180cffdd2f28ca840f72 # v0.4.0
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted

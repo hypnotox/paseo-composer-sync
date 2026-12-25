@@ -1,4 +1,4 @@
 {
   "$schema": "https://unpkg.com/knip@latest/schema.json",
-  "entry": ["index.server.ts", "index.client.tsx"]
+  "entry": ["index.server.ts", "index.client.tsx", "server/core.mjs"]
 }

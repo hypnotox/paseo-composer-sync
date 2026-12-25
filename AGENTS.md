@@ -6,6 +6,7 @@
 
 - `paseo-plugin.json`: plugin manifest (`id: "hypnotox-composer-sync"`, `requirements.paseo: ">=0.20.3"`).
 - `index.server.ts`: daemon entry. Holds in-memory drafts per agent, serves `composer-sync.put` and `composer-sync.watch`, and drops entries on `agent.archive.after`.
+- `server/core.mjs` lets the plugin host the elected worker. Keep draft writes, subscriptions and draft metadata out of shared runtime operations, hooks and SQLite.
 - `index.client.tsx`: client entry. Starts the sync engine and registers an invisible composer pill item that watches mounted composers through `useComposers`.
 - `client/sync.ts`: `ComposerSync` engine (throttled sends, quiet-window reconciliation, offline/reconnect handling, retry) and `startSync` wiring against `PluginClientContext`.
 - `shared/drafts.ts`: draft type, `MAX_TEXT` limit, and RPC/subscription contracts (`putDraftRpc`, `watchDrafts`). Both sides import it; it must not import Node built-ins.
@@ -29,7 +30,7 @@
 
 ## Commands and gates
 
-- Run `npm ci` with Node 22.18 or newer. Keep the [core library](https://github.com/hypnotox/paseo-plugin-core) and reusable CI workflow pinned to the same commit. Commit the lockfile with dependency changes.
+- Run `npm ci` with Node 22.18 or newer. Pin the [core library](https://github.com/hypnotox/paseo-plugin-core) by Git tag and `plugin-ci.yml` to the corresponding commit. Pin `plugin-release.yml` independently. Commit the lockfile with dependency changes.
 - `npm run check`: formatting, lint, types, dead code, and tests; CI runs the same. `npm run format` applies formatting and import order. Use `npx vitest run <file>` for targeted test runs.
 
 Before committing, review the full diff, then run `npm run check`.

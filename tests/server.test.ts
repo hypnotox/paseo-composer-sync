@@ -1,24 +1,30 @@
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { connectRuntime, type Daemon } from "paseo-plugin-core/runtime";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import contribute from "../index.server.ts";
 import { type Draft, MAX_TEXT, putDraftRpc, watchDrafts } from "../shared/drafts.ts";
 
 type WatchEvent = { kind: "snapshot"; drafts: Draft[] } | { kind: "draft"; draft: Draft };
 type PutInput = { agentId: string; text: string; origin: string };
 type PutHandler = (input: PutInput, context: unknown) => Promise<{ rev: number }>;
-type WatchContext = { push: (event: WatchEvent) => Promise<void>; signal: AbortSignal };
+type WatchContext = { push: (event: WatchEvent) => Promise<void>; signal: AbortSignal; paseo: Daemon | undefined };
 type WatchHandler = (input: Record<string, never>, context: WatchContext) => void | Promise<void>;
 type ArchiveHandler = (payload: { agent: { id: string } }) => Promise<void>;
+type OpenHandler = (payload: unknown, context: { paseo: Daemon }) => Promise<void>;
 
-const disposers: (() => void)[] = [];
+const disposers: (() => void | Promise<void>)[] = [];
 
-afterEach(() => {
-  for (const dispose of disposers.splice(0)) dispose();
+afterEach(async () => {
+  for (const dispose of disposers.splice(0).reverse()) await dispose();
 });
 
-function startServer() {
+function startServer(paseo?: Daemon) {
   let putHandler: PutHandler | null = null;
   let watchHandler: WatchHandler | null = null;
+  let openHandler: OpenHandler | null = null;
   const archiveHooks = new Set<ArchiveHandler>();
 
   const server = {
@@ -28,6 +34,12 @@ function startServer() {
       else throw new Error(`unexpected handler: ${contract.name}`);
     },
     addHook(name: string, handler: unknown) {
+      if (name === "agent.open.before") {
+        openHandler = handler as OpenHandler;
+        return () => {
+          openHandler = null;
+        };
+      }
       if (name !== "agent.archive.after") throw new Error(`unexpected hook: ${name}`);
       const fn = handler as ArchiveHandler;
       archiveHooks.add(fn);
@@ -41,9 +53,13 @@ function startServer() {
   disposers.push(dispose);
 
   return {
+    async open() {
+      if (!paseo || !openHandler) throw new Error("Missing runtime registration on agent open");
+      await openHandler({}, { paseo });
+    },
     async put(input: PutInput) {
       if (!putHandler) throw new Error("put handler not registered");
-      return putHandler(input, {});
+      return putHandler(input, { paseo });
     },
     watch(signal?: AbortSignal) {
       if (!watchHandler) throw new Error("watch handler not registered");
@@ -58,6 +74,7 @@ function startServer() {
               events.push(event);
             },
             signal: activeSignal,
+            paseo,
           },
         ),
       );
@@ -197,7 +214,7 @@ describe("composer-sync server", () => {
     const sub = srv.watch();
     expect(srv.archiveHookCount()).toBe(1);
 
-    srv.dispose();
+    await srv.dispose();
     expect(srv.archiveHookCount()).toBe(0);
 
     // Dispose cleared previously stored drafts.
@@ -220,4 +237,69 @@ describe("composer-sync server", () => {
     expect(putDraftRpc.input.safeParse({ agentId: "a1", text: "x".repeat(MAX_TEXT), origin: "pc" }).success).toBe(true);
     expect(putDraftRpc.input.safeParse({ agentId: "a1", text: "x".repeat(MAX_TEXT + 1), origin: "pc" }).success).toBe(false);
   });
+});
+
+it("hosts other plugins across a leadership change without routing drafts through their hooks", async ({ onTestFinished }) => {
+  const root = await mkdtemp(join(tmpdir(), "composer-runtime-"));
+  vi.stubEnv("HOME", root);
+  vi.stubEnv("USERPROFILE", root);
+  onTestFinished(async () => {
+    vi.unstubAllEnvs();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const id = "hypnotox-peer";
+  const composer = "hypnotox-composer-sync";
+  const peer = join(root, "peer");
+  await mkdir(join(peer, "server"), { recursive: true });
+  await mkdir(join(peer, "node_modules"));
+  await symlink(join(process.cwd(), "node_modules/paseo-plugin-core"), join(peer, "node_modules/paseo-plugin-core"), "junction");
+  await writeFile(
+    join(peer, "server/core.mjs"),
+    `
+    let intercepted = false;
+    const deny = { guard() { intercepted = true; return false; } };
+    export default {
+      hooks: { "composer-sync.put": deny, "composer-sync.watch": deny },
+      operations: { "peer.check": { validate() {}, execute() { return intercepted } } }
+    };
+  `,
+  );
+  const plugins = { [id]: { path: peer }, [composer]: { path: process.cwd() } };
+  const paseo = {
+    hosts: { list: async () => ({ self: { serverId: "test" } }) },
+    config: { get: async () => ({ config: { plugins } }) },
+  } as unknown as Daemon;
+  const joinPeer = async () => {
+    const runtime = await connectRuntime({ id, paseo });
+    disposers.push(() => runtime.close());
+    return runtime;
+  };
+
+  const first = await joinPeer();
+  const server = startServer(paseo);
+  await server.open();
+  expect(first.status().leader).toBe(id);
+  expect(first.status().participants).toContain(composer);
+  const sub = server.watch();
+  const edit = { agentId: "a1", text: "x".repeat(MAX_TEXT), origin: "phone" };
+  const stored = await server.put(edit);
+  expect(await first.invoke("peer.check", null)).toBe(false);
+  await first.close();
+
+  const second = await joinPeer();
+  expect(second.status().leader).toBe(composer);
+  expect(await server.put(edit)).toEqual(stored);
+  const cleared = await server.put({ ...edit, text: "" });
+  expect(cleared.rev).toBeGreaterThan(stored.rev);
+  expect(sub.events).toEqual([
+    { kind: "snapshot", drafts: [] },
+    { kind: "draft", draft: { ...edit, ...stored } },
+    { kind: "draft", draft: { ...edit, ...cleared, text: "" } },
+  ]);
+  expect(await second.invoke("peer.check", null)).toBe(false);
+  sub.abort();
+  await sub.done;
+  await server.dispose();
+  expect(second.status().participants).toEqual([id]);
 });

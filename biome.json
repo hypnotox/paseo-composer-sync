@@ -4,6 +4,7 @@
     "includes": [
       "index.server.ts",
       "index.client.tsx",
+      "server/**",
       "client/**",
       "shared/**",
       "tests/**",

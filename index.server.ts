@@ -1,12 +1,15 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { subscription } from "paseo-plugin-core";
+import { createAdapter } from "paseo-plugin-core/runtime";
 import { type Draft, putDraftRpc, watchDrafts } from "./shared/drafts.js";
+
+export default createAdapter({ id: "hypnotox-composer-sync" }, registerDrafts);
 
 /**
  * Holds the latest composer text per running session and hands it to every connected app. Memory
  * only: after a daemon restart each app keeps its own Paseo draft until someone types again.
  */
-export default function contribute(server: PluginServerContext) {
+function registerDrafts(server: PluginServerContext) {
   const drafts = new Map<string, Draft>();
   const listeners = new Set<(draft: Draft) => void>();
   let rev = Date.now();

@@ -33,9 +33,12 @@ Nothing to configure or click: type in either app.
 - **Cursor moves to the end** when text from another device arrives.
 - **Offline and reconnect.** A device that was asleep or offline catches up when it reconnects. Text typed while offline is kept and sent on reconnect rather than being overwritten by older text on the daemon.
 - **Memory only.** Shared drafts live in the daemon's memory. After a daemon restart, each app keeps its own Paseo draft until someone types again.
+- **Draft privacy.** Composer Sync sends drafts directly to subscribed apps. It keeps draft text, metadata and subscription events out of shared runtime hooks and SQLite.
 - **Diagnostics.** Client warnings are logged with the `[composer-sync]` prefix; nothing is logged during normal operation.
 
 ## How it works
+
+When an agent opens, Composer Sync joins the [shared runtime](https://github.com/hypnotox/paseo-plugin-core/blob/v0.3.0/runtime.md). Its bundled core can host other plugins' modules if elected. Draft sync works independently and continues when the runtime changes leaders. No separate core installation is needed.
 
 - **Daemon (`index.server.ts`):** stores the latest draft `{ agentId, text, rev, origin }` per running agent in memory. `composer-sync.put` stores updates (deduplicating unchanged text and retaining `""` clears so reconnecting devices still empty their composer); `composer-sync.watch` pushes a snapshot of all stored drafts on subscribe and broadcasts subsequent updates. Archiving an agent removes its entry.
 - **Watching the composer (`index.client.tsx`):** registers an invisible composer pill item that mounts for every visible running agent tab on desktop and phone and reads the current prompt through `useComposers({ agentId })`.
@@ -48,7 +51,13 @@ npm ci
 npm run check
 ```
 
-Requires Node 22.18 or newer. See [AGENTS.md](AGENTS.md) for the repository layout and rules.
+Requires Node 22.18 or newer and local loopback access for the runtime test. See [AGENTS.md](AGENTS.md) for the repository layout and rules.
+
+## Releases
+
+Composer Sync has its own version. Before 1.0, use `npm version minor --no-git-tag-version --ignore-scripts` for features or replace `minor` with `patch` for fixes. Run `npm run check` and commit just the package and lockfile version changes.
+
+Create an annotated `vX.Y.Z` tag on that commit with the release notes in its message. Pushing the tag publishes a [GitHub release](https://github.com/hypnotox/paseo-composer-sync/releases) after CI passes and the tag matches both files.
 
 ## License
 

@@ -31,9 +31,15 @@
     "react": "19.1.0",
     "typescript": "*",
     "vitest": "*",
-    "zod": "^4.4.3"
+    "zod": "4.6.7"
   },
   "dependencies": {
     "paseo-plugin-core": "https://codeload.github.com/hypnotox/paseo-plugin-core/tar.gz/7214ca5408c36830fa414a13d10e87247f3bd351"
+  },
+  "overrides": {
+    "i18next@26.3.0": "26.3.4",
+    "semver@7.8.5": "7.8.6",
+    "ws@8.20.0": "8.23.2",
+    "zod@4.4.3": "$zod"
   }
 }

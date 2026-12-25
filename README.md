@@ -2,6 +2,8 @@
 
 A [Paseo](https://paseo.sh) plugin (`hypnotox-composer-sync`, display name **Composer sync**) that syncs a running session's composer text between the desktop and phone apps. Text typed on either device appears in the same session's composer on the other shortly after, and sending the message clears it on both.
 
+Part of [paseo-plugins](https://github.com/hypnotox/paseo-plugins), a catalog of published Paseo plugins.
+
 ## Requirements
 
 - Paseo Git installation and updates need **npm** on the daemon host and access to GitHub. Paseo installs the pinned [paseo-plugin-core](https://github.com/hypnotox/paseo-plugin-core) library automatically. For a local path install, run `npm ci` in the checkout first.

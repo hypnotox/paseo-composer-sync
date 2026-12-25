@@ -1,6 +1,6 @@
 {
   "name": "paseo-composer-sync",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Syncs a running session's composer text between the Paseo desktop and phone apps.",
   "license": "AGPL-3.0-only",
